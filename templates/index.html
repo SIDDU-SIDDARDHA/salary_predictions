@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Salary Prediction</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap");
+
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: "Poppins", sans-serif;
+        background: linear-gradient(270deg, #ff00cc, #333399, #00dbde, #fc00ff);
+        background-size: 800% 800%;
+        animation: gradientShift 15s ease infinite;
+        overflow: hidden;
+      }
+
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .container {
+        width: 500px;
+        padding: 40px;
+        border-radius: 20px;
+        backdrop-filter: blur(15px);
+        background: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+        text-align: center;
+        color: #fff;
+        animation: fadeIn 1.2s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      h2 {
+        margin-bottom: 20px;
+        font-weight: 600;
+        font-size: 28px;
+        letter-spacing: 1px;
+        color: #fff;
+        text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+      }
+
+      .input-group {
+        position: relative;
+        margin-bottom: 25px;
+        text-align: left;
+      }
+
+      .input-group input {
+        width: 100%;
+        padding: 14px 12px;
+        border: none;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.15);
+        color: #fff;
+        font-size: 14px;
+        outline: none;
+        transition: all 0.3s ease;
+      }
+
+      .input-group input:focus {
+        box-shadow: 0 0 15px #00dbde;
+      }
+
+      .input-group label {
+        position: absolute;
+        top: 14px;
+        left: 12px;
+        font-size: 14px;
+        color: #ddd;
+        pointer-events: none;
+        transition: 0.3s ease;
+      }
+
+      .input-group input:focus + label,
+      .input-group input:not(:placeholder-shown) + label {
+        top: -10px;
+        left: 10px;
+        font-size: 12px;
+        color: #00eaff;
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(45deg, #00dbde, #fc00ff);
+        border: none;
+        border-radius: 12px;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      }
+
+      button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
+      }
+
+      .result {
+        margin-top: 25px;
+        font-size: 20px;
+        font-weight: bold;
+        color: #fff;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.5s ease;
+      }
+
+      .result.show {
+        opacity: 1;
+        transform: translateY(0);
+        text-shadow: 0 0 15px #00dbde;
+      }
+
+      .tabs {
+        display: flex;
+        margin-top: 25px;
+        justify-content: center;
+      }
+
+      .tab {
+        padding: 10px 20px;
+        margin: 0 5px;
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.3s ease;
+      }
+
+      .tab.active {
+        background: linear-gradient(45deg, #00dbde, #fc00ff);
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+      }
+
+      canvas {
+        margin-top: 20px;
+        max-width: 100%;
+      }
+
+      .loading {
+        display: none;
+        margin-top: 15px;
+        color: #00eaff;
+        font-size: 18px;
+        text-shadow: 0 0 10px #00eaff;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2>💼 Salary Prediction</h2>
+      <form id="salaryForm">
+        <div class="input-group">
+          <input
+            type="number"
+            id="experience"
+            name="experience"
+            placeholder=" "
+            required
+          />
+          <label for="experience">Years of Experience</label>
+        </div>
+
+        <div class="input-group">
+          <input
+            type="number"
+            id="test"
+            name="test_score"
+            placeholder=" "
+            min="0"
+            max="10"
+            required
+          />
+          <label for="test">Test Score (out of 10)</label>
+        </div>
+
+        <div class="input-group">
+          <input
+            type="number"
+            id="interview"
+            name="interview_score"
+            placeholder=" "
+            min="0"
+            max="10"
+            required
+          />
+          <label for="interview">Interview Score (out of 10)</label>
+        </div>
+
+        <button type="submit">🚀 Predict Salary</button>
+      </form>
+
+      <div class="loading" id="loading">Predicting...</div>
+      <div class="result" id="result"></div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="showChart('experience')">
+          Experience
+        </div>
+        <div class="tab" onclick="showChart('test')">Test Score</div>
+        <div class="tab" onclick="showChart('interview')">Interview Score</div>
+      </div>
+
+      <canvas id="salaryChart"></canvas>
+    </div>
+
+    <script>
+      let chart;
+
+      document
+        .getElementById("salaryForm")
+        .addEventListener("submit", function (event) {
+          event.preventDefault();
+
+          const experience = parseFloat(
+            document.getElementById("experience").value
+          );
+          const test = parseFloat(document.getElementById("test").value);
+          const interview = parseFloat(
+            document.getElementById("interview").value
+          );
+
+          document.getElementById("loading").style.display = "block";
+          document.getElementById("result").classList.remove("show");
+
+          // Send data to Flask backend
+          fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              experience: experience,
+              test_score: test,
+              interview_score: interview,
+            }),
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              document.getElementById("loading").style.display = "none";
+              const resultDiv = document.getElementById("result");
+
+              if (data.error) {
+                resultDiv.innerText = "⚠️ " + data.error;
+              } else {
+                resultDiv.innerText =
+                  "💰 Predicted Salary: ₹ " +
+                  data.predicted_salary.toLocaleString();
+                resultDiv.classList.add("show");
+                showChart("experience", experience, test, interview);
+              }
+            })
+            .catch((err) => {
+              document.getElementById("loading").style.display = "none";
+              document.getElementById("result").innerText =
+                "Error: " + err.message;
+            });
+        });
+
+      function showChart(type, experience = 1, test = 5, interview = 5) {
+        const ctx = document.getElementById("salaryChart").getContext("2d");
+
+        if (chart) {
+          chart.destroy();
+        }
+
+        let labels = [];
+        let data = [];
+
+        if (type === "experience") {
+          labels = Array.from({ length: 11 }, (_, i) => i);
+          data = labels.map(
+            (x) => 30000 + x * 6000 + test * 2500 + interview * 3500
+          );
+        } else if (type === "test") {
+          labels = Array.from({ length: 11 }, (_, i) => i);
+          data = labels.map(
+            (x) => 30000 + experience * 6000 + x * 2500 + interview * 3500
+          );
+        } else if (type === "interview") {
+          labels = Array.from({ length: 11 }, (_, i) => i);
+          data = labels.map(
+            (x) => 30000 + experience * 6000 + test * 2500 + x * 3500
+          );
+        }
+
+        chart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Predicted Salary (₹)",
+                data: data,
+                borderColor: "#00eaff",
+                backgroundColor: "rgba(0,234,255,0.2)",
+                fill: true,
+                tension: 0.3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { labels: { color: "#fff" } },
+            },
+            scales: {
+              x: { ticks: { color: "#fff" } },
+              y: { ticks: { color: "#fff" } },
+            },
+          },
+        });
+
+        document
+          .querySelectorAll(".tab")
+          .forEach((tab) => tab.classList.remove("active"));
+        document
+          .querySelector(`.tab[onclick="showChart('${type}')"]`)
+          .classList.add("active");
+      }
+    </script>
+  </body>
+</html>
